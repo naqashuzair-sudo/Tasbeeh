@@ -31,6 +31,7 @@ textarea{width:100%;resize:vertical}
 :root[data-skin=ocean]{--bg:#e8f4fb;--card:#ffffff;--ink:#0b2a42;--mute:#4f6f86;--line:#c6dfee;--accent:#0a6c9f;--on:#ffffff;--gold:#e08a2c;color-scheme:light}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
 </head><body><main>
 <section id="count">
 <div class="row"><select id="sets" aria-label="Tasbeeh list"></select><button id="edit">Edit</button><button id="new">New</button></div>
@@ -101,4 +102,5 @@ $('del').onclick=e=>confirmTap(e.target,()=>{s.sets.splice(s.cur,1);s.cur=0;save
 const skin=()=>document.documentElement.dataset.skin=s.skin||'';$('skin').value=s.skin||'';skin();
 $('skin').onchange=e=>{s.skin=e.target.value;skin();save()};
 draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
