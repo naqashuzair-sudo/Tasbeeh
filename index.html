@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tasbeeh Counter</title>
+<meta name="claude:search" content="A tasbeeh counter for custom dhikr and dua lists. Set a target for each entry, tap a large round button to count, and get a vibration at each goal. Also known as a digital tasbih.">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#12302b;--mute:#5b716c;--line:#cfdcd8;--accent:#0f6b5c;--on:#fff;--gold:#b98a2e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1f1c;--card:#15302b;--ink:#e8f1ee;--mute:#9bb5ae;--line:#2a4a43;--accent:#3cb39b;--on:#06201b;--gold:#e0b45a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1f1c;--card:#15302b;--ink:#e8f1ee;--mute:#9bb5ae;--line:#2a4a43;--accent:#3cb39b;--on:#06201b;--gold:#e0b45a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px;text-align:center}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px}
+button{cursor:pointer}
+.row{display:flex;gap:8px}.row select,.row input.g{flex:1;min-width:0}
+#text{font:26px/1.8 "Amiri",serif;margin:16px 0 4px;min-height:96px;max-height:30vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#tap{width:min(72vw,290px);aspect-ratio:1;border-radius:50%;border:10px solid transparent;background:linear-gradient(var(--accent),var(--accent)) padding-box,conic-gradient(var(--gold) var(--p,0%),var(--line) 0) border-box;color:var(--on);margin:14px auto;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#tap b{font-size:76px;line-height:1.1;font-variant-numeric:tabular-nums}
+#tap:active{transform:scale(.97)}
+.flash{filter:brightness(1.35)}
+.mute,small{color:var(--mute)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin:8px 0;display:grid;gap:8px}
+textarea{width:100%;resize:vertical}
+[hidden]{display:none!important}
+.p{background:var(--accent);color:var(--on);border-color:var(--accent)}
+:root[data-skin=emerald]{--bg:#06231c;--card:#0d3a2e;--ink:#eafaf4;--mute:#9cc7b8;--line:#1f5c4a;--accent:#34d399;--on:#04241a;--gold:#f2c14e;color-scheme:dark}
+:root[data-skin=midnight]{--bg:#0b1026;--card:#161d3f;--ink:#eceeff;--mute:#a3a9d1;--line:#2d3666;--accent:#8b93ff;--on:#0b1026;--gold:#ffd166;color-scheme:dark}
+:root[data-skin=black]{--bg:#000000;--card:#121212;--ink:#f5f5f5;--mute:#a0a0a0;--line:#2c2c2c;--accent:#e0b45a;--on:#111111;--gold:#ffffff;color-scheme:dark}
+:root[data-skin=rose]{--bg:#fff0f3;--card:#ffffff;--ink:#47141f;--mute:#8a5a64;--line:#f2cdd5;--accent:#b4325a;--on:#ffffff;--gold:#c98a2b;color-scheme:light}
+:root[data-skin=sand]{--bg:#f3ead7;--card:#fffaf0;--ink:#3b2f1b;--mute:#75664a;--line:#ddceac;--accent:#7a5c1e;--on:#ffffff;--gold:#2f7d6b;color-scheme:light}
+:root[data-skin=ocean]{--bg:#e8f4fb;--card:#ffffff;--ink:#0b2a42;--mute:#4f6f86;--line:#c6dfee;--accent:#0a6c9f;--on:#ffffff;--gold:#e08a2c;color-scheme:light}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
+</head><body><main>
+<section id="count">
+<div class="row"><select id="sets" aria-label="Tasbeeh list"></select><button id="edit">Edit</button><button id="new">New</button></div>
+<div id="text" dir="auto"></div>
+<div class="mute" id="pos" aria-live="polite"></div>
+<button id="tap"><b id="n">0</b><span id="of"></span></button>
+<div class="row" style="justify-content:center"><button id="prev">Previous</button><button id="undo">Undo</button><button id="next">Next</button></div>
+<p><button id="reset">Reset list</button> <select id="skin" aria-label="Theme"><option value="">Auto theme</option><option value="emerald">Emerald theme</option><option value="midnight">Midnight theme</option><option value="black">Black theme</option><option value="rose">Rose theme</option><option value="sand">Sand theme</option><option value="ocean">Ocean theme</option></select></p>
+</section>
+<section id="editor" hidden>
+<input id="name" style="width:100%" aria-label="List name" placeholder="List name">
+<div id="items"></div>
+<p><button id="add">Add dhikr or dua</button></p>
+<div class="row" style="justify-content:center"><button class="p" id="save">Save list</button><button id="cancel">Cancel</button><button id="del">Delete list</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='tasbeeh-v1';
+let s={cur:0,sets:[{name:'After salah',i:0,items:[{t:'سُبْحَانَ اللَّهِ',g:33,c:0},{t:'الْحَمْدُ لِلَّهِ',g:33,c:0},{t:'اللَّهُ أَكْبَرُ',g:34,c:0}]}]};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.sets&&d.sets.length)s=d}catch(e){}
+let isNew=false,sure=null,ac,lock=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const set=()=>s.sets[s.cur],item=()=>set().items[set().i];
+function draw(){
+ $('sets').replaceChildren(...s.sets.map((x,k)=>new Option(x.name,k,false,k===s.cur)));
+ const x=item();$('text').textContent=x.t;$('n').textContent=x.c;
+ $('of').textContent=x.c>=x.g?'Goal reached':'of '+x.g;
+ $('pos').textContent=(set().i+1)+' of '+set().items.length+(set().items.every(y=>y.c>=y.g)?', list complete':'');
+ $('tap').style.setProperty('--p',Math.min(100,x.c/x.g*100)+'%');
+}
+function alertGoal(done){
+ try{navigator.vibrate&&navigator.vibrate(done?[400,150,400,150,600]:[500])}catch(e){}
+ try{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=done?880:660;v.gain.value=.15;o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+(done?.6:.25))}catch(e){}
+ $('tap').classList.add('flash');setTimeout(()=>$('tap').classList.remove('flash'),500);
+}
+$('tap').onclick=()=>{
+ const x=item();if(lock||x.c>=x.g)return;
+ try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+ x.c++;draw();save();
+ if(x.c<x.g){try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}return}
+ const l=set(),done=l.items.every(y=>y.c>=y.g);alertGoal(done);
+ if(l.i<l.items.length-1){lock=true;setTimeout(()=>{if(set()===l&&item()===x){l.i++;draw();save()}lock=false},900)}
+};
+$('undo').onclick=()=>{const x=item();if(x.c)x.c--;draw();save()};
+const move=d=>{const l=set();l.i=Math.max(0,Math.min(l.items.length-1,l.i+d));draw();save()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+function confirmTap(b,fn){if(sure===b){sure=null;b.textContent=b.dataset.l;fn();return}sure=b;b.dataset.l=b.textContent;b.textContent='Tap again to confirm';setTimeout(()=>{if(sure===b){sure=null;b.textContent=b.dataset.l}},3000)}
+$('reset').onclick=e=>confirmTap(e.target,()=>{set().items.forEach(x=>x.c=0);set().i=0;draw();save()});
+$('sets').onchange=e=>{s.cur=+e.target.value;draw();save()};
+function row(x){
+ const d=document.createElement('div');d.className='item';d.c=x.c;d.old=x.t;
+ d.innerHTML='<textarea rows="2" dir="auto" placeholder="Type or paste the dhikr or dua" aria-label="Dhikr or dua"></textarea><div class="row"><input class="g" type="number" min="1" inputmode="numeric" aria-label="Number of times" placeholder="Times"><button>Remove</button></div>';
+ d.querySelector('textarea').value=x.t;d.querySelector('input').value=x.g;d.querySelector('button').onclick=()=>d.remove();$('items').append(d);
+}
+function open(n){isNew=n;const l=n?{name:'',items:[{t:'',g:33,c:0}]}:set();$('name').value=l.name;$('items').replaceChildren();l.items.forEach(row);$('del').hidden=n||s.sets.length<2;$('count').hidden=true;$('editor').hidden=false}
+const close=()=>{$('editor').hidden=true;$('count').hidden=false;draw()};
+$('edit').onclick=()=>open(false);$('new').onclick=()=>open(true);$('cancel').onclick=close;
+$('add').onclick=()=>row({t:'',g:33,c:0});
+$('save').onclick=()=>{
+ const items=[...$('items').children].map(d=>{const t=d.querySelector('textarea').value.trim();return{t,g:Math.max(1,parseInt(d.querySelector('input').value)||33),c:t===d.old?d.c:0}}).filter(x=>x.t);
+ if(!items.length){$('save').textContent='Add at least one dhikr';return}
+ $('save').textContent='Save list';
+ const l={name:$('name').value.trim()||'My tasbeeh',i:0,items};
+ if(isNew){s.sets.push(l);s.cur=s.sets.length-1}else s.sets[s.cur]=l;
+ save();close();
+};
+$('del').onclick=e=>confirmTap(e.target,()=>{s.sets.splice(s.cur,1);s.cur=0;save();close()});
+const skin=()=>document.documentElement.dataset.skin=s.skin||'';$('skin').value=s.skin||'';skin();
+$('skin').onchange=e=>{s.skin=e.target.value;skin();save()};
+draw();
+</script></body></html>
